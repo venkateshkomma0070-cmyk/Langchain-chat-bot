@@ -1,0 +1,62 @@
+import streamlit as st
+import requests
+
+def get_wikipedia_image(place_name):
+    try:
+        api_url = f"https://en.wikipedia.org/api/rest_v1/page/summary/{place_name.replace(' ', '%20')}"
+        res = requests.get(api_url).json()
+
+        if "thumbnail" in res:
+            return res["thumbnail"]["source"]
+        return None
+
+    except:
+        return None
+        
+# -----------------------------
+# CONFIG: ADD YOUR GROQ API KEY
+# -----------------------------
+GROQ_API_KEY = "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"   # replace with your key
+
+
+# -----------------------------
+# FUNCTION TO QUERY GROQ API
+# -----------------------------
+def query_groq(user_question):
+
+    url = "https://api.groq.com/openai/v1/chat/completions"
+
+    headers = {
+        "Authorization": f"Bearer {GROQ_API_KEY}",
+        "Content-Type": "application/json"
+    }
+
+    payload = {
+        "model": "llama-3.1-8b-instant",  # UPDATED MODEL
+        "messages": [
+            {"role": "system", "content": "You are a helpful Hyderabad city guide chatbot."},
+            {"role": "user", "content": user_question}
+        ]
+    }
+
+    response = requests.post(url, json=payload, headers=headers)
+
+    if response.status_code == 200:
+        data = response.json()
+        return data["choices"][0]["message"]["content"]
+    else:
+        return f"❌ Error {response.status_code}: {response.text}"
+
+
+# -----------------------------
+# STREAMLIT UI
+# -----------------------------
+st.title("🏙️ City Chatbot (Groq API)")
+st.write("Ask anything about — places, food, travel, weather, IT, history — using Groq LLM!")
+
+user_question = st.text_input("💬 Ask your question here:")
+
+if user_question:
+    answer = query_groq(user_question)
+    st.markdown("### 🟦 Answer")
+    st.write(answer)
